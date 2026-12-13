@@ -1,0 +1,9 @@
+{
+  "project": "WordPress Webhook Integration Hub",
+  "repository": "wp-webhook-integration-hub",
+  "resume_bullets": [
+    "Built an asynchronous WordPress integration hub for 3 event types across content publishing, WooCommerce, and CRM ingest, with 5 connector modes and per-endpoint HMAC-SHA256 signing.",
+    "Implemented a durable delivery queue with up to 3 exponential-backoff retries, a 30-day dead-letter log, and one-click replay that preserves the original event ID.",
+    "Shipped 4 WP-CLI operations and GitHub Actions checks for PHPUnit, WordPress Coding Standards, and PHPStan, covering signed payloads, retries, worker leases, and authenticated ingest."
+  ]
+}

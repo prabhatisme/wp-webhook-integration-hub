@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<phpunit bootstrap="vendor/autoload.php" colors="true" cacheDirectory=".phpunit.cache">
+	<testsuites>
+		<testsuite name="unit"><file>tests/SignatureTest.php</file></testsuite>
+		<testsuite name="integration"><file>tests/IntegrationTest.php</file></testsuite>
+	</testsuites>
+</phpunit>

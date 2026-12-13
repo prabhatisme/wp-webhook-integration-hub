@@ -1,0 +1,67 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      matrix:
+        include:
+          - php: '8.2'
+            wordpress: '6.6'
+          - php: '8.4'
+            wordpress: 'latest'
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_ROOT_HOST: '%'
+          MYSQL_DATABASE: webhook_hub_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli
+          tools: composer:v2, wp-cli
+          coverage: none
+      - run: composer validate --strict
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer lint
+      - run: composer analyse
+      - run: composer test -- --testsuite unit --fail-on-warning
+      - name: Install disposable WordPress
+        env:
+          WP_VERSION: ${{ matrix.wordpress }}
+        run: |
+          test_wp="$RUNNER_TEMP/wh-hub-wordpress"
+          mkdir -p "$test_wp"
+          if [ "$WP_VERSION" = latest ]; then
+            wp core download --path="$test_wp"
+          else
+            wp core download --path="$test_wp" --version="$WP_VERSION"
+          fi
+          wp config create --path="$test_wp" --dbname=webhook_hub_test --dbuser=root --dbhost=127.0.0.1:3306
+          wp config set WP_ENVIRONMENT_TYPE local --path="$test_wp"
+          wp config set DISABLE_WP_CRON true --raw --path="$test_wp"
+          wp core install --path="$test_wp" --url=http://localhost --title="Webhook Hub CI" --admin_user=hub-ci --admin_email=ci@example.test --skip-email
+          ln -s "$GITHUB_WORKSPACE" "$test_wp/wp-content/plugins/wp-webhook-integration-hub"
+          wp plugin activate wp-webhook-integration-hub --path="$test_wp"
+      - name: Run WordPress integration tests
+        run: |
+          export WH_HUB_TEST_WP_LOAD="$RUNNER_TEMP/wh-hub-wordpress/wp-load.php"
+          composer test -- --testsuite integration --fail-on-warning
